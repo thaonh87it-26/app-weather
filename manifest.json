@@ -1,7 +1,7 @@
 {
-  "name": "Thời tiết 10 ngày",
-  "short_name": "Thời tiết",
-  "description": "Dự báo thời tiết 10 ngày, theo giờ, cho vị trí của bạn và các thành phố bạn chọn",
+  "name": "Thời tiết - Lịch",
+  "short_name": "Thời tiết - Lịch",
+  "description": "Dự báo thời tiết 10 ngày, lịch âm dương và ghi chú cá nhân",
   "lang": "vi",
   "start_url": "./",
   "scope": "./",

@@ -2,7 +2,7 @@
 // Tên bộ nhớ có tiền tố riêng "tla-" để không xóa nhầm bộ nhớ của app khác chung tên miền.
 // Đổi số phiên bản V mỗi lần cập nhật file để máy người dùng tải bản mới.
 const P = 'tla-';
-const V = P + 'v1';
+const V = P + 'v2';
 const ASSETS = ['./', 'index.html', 'manifest.json', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png'];
 
 self.addEventListener('install', e => {

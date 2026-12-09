@@ -26,8 +26,8 @@ Không có yêu cầu nào về dữ liệu người dùng cần lưu ngoài cà
 thoitiet-licham-app/
 ├─ index.html                 Toàn bộ ứng dụng (HTML + CSS + JS, một file, ~62 KB, không thư viện ngoài)
 ├─ manifest.json              Khai báo PWA (tên, icon, màu). id "./", start_url "./index.html"
-├─ sw.js                      Service worker; bộ nhớ "tla-v1"
-├─ icon-48 ... icon-1024.png  11 icon "any" + icon-maskable-192/512.png
+├─ sw.js                      Service worker; bộ nhớ "tla-v2"
+├─ icon-48 ... icon-1024.png  11 icon "any" + icon-maskable-192/512.png (icon thời tiết riêng, khác bản gốc)
 ├─ tests/smoke.js             Kiểm tra tự động (chạy bằng Node, không cần trình duyệt)
 ├─ HUONG-DAN-DONG-GOI.md      Đưa lên hosting, PWABuilder (Android/Windows), xử lý lỗi
 └─ BAN-GIAO-TASK.md           Tài liệu này
@@ -93,7 +93,7 @@ Không dùng IndexedDB. Tiền tố giúp hai app chung tên miền (ví dụ c�
 4. **Kiểu khung:** mặc định "Kính mờ" (khung tối, hơi trong); `html.pl` = "Sáng" (nền sáng, gần như không trong suốt). Các quy tắc kính mờ đều có tiền tố `html:not(.pl)`, kiểu sáng có tiền tố `html.pl`. Khi thêm thành phần mới phải xử lý cả hai kiểu.
 5. **Kích thước điều khiển** tính bằng `em` để co giãn theo thanh cỡ chữ (80% đến 140%). Đừng đổi sang `px` cố định.
 6. **Service worker** (`sw.js`): cache-first cho tệp cùng nguồn, không chặn lời gọi API. Tên bộ nhớ có tiền tố riêng `tla-`, chỉ xóa bộ nhớ cùng tiền tố.
-   **Mỗi lần sửa file phải tăng `V`** (`tla-v1` thành `tla-v2`…) nếu không máy người dùng giữ bản cũ.
+   **Mỗi lần sửa file phải tăng `V`** (`tla-v2` thành `tla-v3`…) nếu không máy người dùng giữ bản cũ.
 
 ## 7. Cách sửa thường gặp
 
@@ -119,7 +119,7 @@ chống chèn mã ở tên thành phố, logic Back, khóa lưu trữ có tiền
 - Chưa mở app trên trình duyệt hay điện thoại nào: màu sắc, bố cục, độ gọn, hiệu ứng nền chưa được nhìn bằng mắt.
 - Chưa gọi thật Open-Meteo/BigDataCloud (môi trường tạo ra không có mạng): cấu trúc dữ liệu được dựng theo tài liệu API; cần kiểm tra lần gọi đầu.
 - **Lỗi treo khi mở lại app** (mục 6.2): biện pháp giảm nguy cơ đã có nhưng chưa xác nhận hiệu quả; lỗi này theo lời chủ dự án cũng xảy ra với trang web khác nên có thể do Chrome/Android.
-- **Đóng gói Windows bằng PWABuilder** (ở bản gốc) từng báo `Couldn't find a suitable base image… 512x512` (Status 500). Bộ icon đã được tạo lại (PNG 8 bit có kênh trong suốt, có bản 1024) nhưng **chưa có xác nhận build thành công**. Bản tách dùng cùng bộ icon. Xem `HUONG-DAN-DONG-GOI.md` mục 5.
+- **Đóng gói Windows bằng PWABuilder** (ở bản gốc) từng báo `Couldn't find a suitable base image… 512x512` (Status 500). Bộ icon của bản gốc đã được tạo lại (PNG 8 bit có kênh trong suốt, có bản 1024) nhưng **chưa có xác nhận build thành công**. Bản tách dùng bộ icon thời tiết **riêng** (mặt trời, đám mây, mưa nhẹ, nền xanh tím; không có tờ lịch để phân biệt với bản gốc) cùng định dạng và kích thước. Xem `HUONG-DAN-DONG-GOI.md` mục 5.
 
 ## 9. Danh sách nghiệm thu thủ công
 

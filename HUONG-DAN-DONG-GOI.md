@@ -12,7 +12,7 @@ tải 16 file lên **bằng cách kéo thả** (không mở file ra rồi sao ch
 Nếu đặt chung tên miền với bản "Thời tiết & Lịch": bộ nhớ offline và dữ liệu lưu của hai app đã tách riêng (tiền tố `tla-` / `tla_`), không đụng nhau.
 
 Kiểm tra sau khi đưa lên (Chrome, F12 > Application): Manifest không báo lỗi, Service Workers ở trạng thái "activated"; tích Offline rồi tải lại trang: app phải mở được.
-Mở trực tiếp `.../icon-512.png` phải thấy icon (nền xanh, mặt trời, đám mây, tờ lịch) và `.../manifest.json` phải thấy 13 mục `icons`.
+Mở trực tiếp `.../icon-512.png` phải thấy icon (nền xanh tím, mặt trời, đám mây, mưa nhẹ; không có tờ lịch) và `.../manifest.json` phải thấy 13 mục `icons`.
 
 ## 3. Android (APK/AAB)
 1. https://www.pwabuilder.com, dán địa chỉ, chờ chấm điểm.
@@ -27,7 +27,7 @@ Phát hành rộng cần tài khoản Microsoft Partner Center. Chỉ dùng cho 
 ## 5. Lỗi đã gặp ở bản gốc: "Couldn't find a suitable base image… 512x512" (Status code 500)
 PWABuilder cần tải được một PNG vuông từ 512x512 trong `manifest.json` để tạo ảnh cho gói Windows; lỗi nghĩa là nó không đọc được `icon-512.png`. Cách xử lý:
 1. Tải các icon bằng **kéo thả** (xem mục 2). Nếu tải bằng cách dán nội dung, ảnh sẽ hỏng.
-2. Chờ 1 đến 3 phút cho GitHub Pages cập nhật. Mở `.../icon-512.png` trên trình duyệt, lưu về: file phải nặng khoảng **58 KB** (58.917 byte) và có kích thước 512x512.
+2. Chờ 1 đến 3 phút cho GitHub Pages cập nhật. Mở `.../icon-512.png` trên trình duyệt, lưu về: file phải nặng khoảng **50 KB** (50.905 byte) và có kích thước 512x512.
 3. Mở `.../manifest.json`, phải thấy các icon `icon-512.png` và `icon-1024.png`.
 4. Vào PWABuilder bằng **cửa sổ ẩn danh**, nhập lại địa chỉ, bấm Start rồi tạo lại gói.
 5. Nếu vẫn lỗi: ghi lại **nguyên văn** thông báo mới (hoặc chụp ảnh) để phân tích. Tình trạng hiện tại: chưa có xác nhận build Windows thành công.
@@ -39,7 +39,7 @@ PWABuilder cần tải được một PNG vuông từ 512x512 trong `manifest.js
 
 ## 7. Cập nhật phiên bản
 1. Sửa file cần thiết.
-2. `sw.js`: tăng số trong `const V = P + 'v1'` (thành `v2`…). Bắt buộc.
+2. `sw.js`: tăng số trong `const V = P + 'v2'` (thành `v3`…). Bắt buộc.
 3. `index.html`: tăng `VER`, thêm một dòng ở đầu mảng `CHG`.
 4. Chạy `node tests/smoke.js` (phải báo 0 lỗi), tải lại các file lên hosting. App đã cài tự nhận bản mới ở lần mở sau (có thể phải mở lại 2 lần).
 Bản APK/MSIX không cần đóng gói lại vì nội dung lấy từ website.

@@ -1,0 +1,805 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b1b3a">
+<meta name="description" content="Thời tiết 10 ngày và lịch âm, chạy offline.">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>Thời tiết &amp; Lịch âm</title>
+<style>
+:root{--ink:#12263f;--mut:#5d6b82;--pri:#0f6290;--acc:#e8a000;--red:#c62828;--dred:#8e2424;--line:#dbe3ee;--chip:#e6eef7;--card:rgba(255,255,255,.9);--teal:#5bc8d4}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;min-height:100%}
+body{font:calc(14px*var(--fs,1))/1.4 var(--ff,system-ui,"Segoe UI",Roboto,sans-serif);color:#fff;background:#0b1b3a;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;padding:0}
+.ic{width:1.3em;height:1.3em;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+main{max-width:560px;margin:0 auto;padding:12px}
+header{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px}
+.date{display:flex;align-items:center;gap:8px;font-weight:700;font-size:1.05em;padding:8px 12px;border-radius:12px;background:rgba(255,255,255,.12);min-height:44px}
+.hr{display:flex;gap:8px}
+.fl,.mb{width:44px;height:44px;border-radius:12px;background:rgba(255,255,255,.14);display:grid;place-items:center}
+.fl svg{width:28px;height:19px;border-radius:3px}
+.fl.on{outline:2px solid #fff}
+.card{background:var(--card);color:var(--ink);border-radius:18px;padding:14px 16px;margin-bottom:12px}
+.card.soon{background:rgba(255,255,255,.1);color:#cdd8ea;border:1.5px dashed rgba(255,255,255,.35);display:flex;align-items:center;gap:10px}
+h3{margin:0 0 4px;font-size:1.15em}
+h4{margin:12px 0 6px;font-size:.95em;display:flex;align-items:center;gap:6px;color:var(--pri)}
+h4.g{color:#1b7a3d}
+h4.b{color:var(--red)}
+p{margin:2px 0}
+.ln{font-size:1.05em}
+.mut{color:var(--mut)}
+.sm{font-size:.9em}
+.xs{font-size:.8em;margin-top:10px}
+.hol{font-weight:600;color:var(--ink)}
+.hol.off{color:var(--red)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{background:var(--chip);border-radius:999px;padding:3px 10px;font-size:.9em}
+.chip small{color:var(--mut)}
+.ov{position:fixed;inset:0;background:rgba(5,12,30,.6);display:flex;align-items:flex-end;justify-content:center;z-index:10}
+.ov[hidden]{display:none}
+.sheet{background:#fff;color:var(--ink);width:100%;max-width:460px;max-height:94dvh;display:flex;flex-direction:column;border-radius:20px 20px 0 0;overflow:hidden;padding-bottom:env(safe-area-inset-bottom)}
+@media(min-width:600px){.ov{align-items:center}.sheet{border-radius:20px}}
+.mh{display:flex;align-items:center;justify-content:space-between;background:var(--pri);color:#fff;padding:10px 12px;font-weight:700;font-size:1.1em}
+.mh button{width:40px;height:40px;border-radius:50%;background:rgba(255,255,255,.2);display:grid;place-items:center}
+#grid{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;padding:8px;background:#f1f5fa;touch-action:pan-y}
+.wh{text-align:center;font-weight:700;font-size:.85em;padding:4px 0;color:var(--pri)}
+.wh.cn{color:var(--red)}
+.wh.t7{color:var(--dred)}
+.cell{position:relative;height:calc(50px*var(--fs,1));background:#fff;border-radius:8px;border:1px solid var(--line)}
+.cell b{position:absolute;left:6px;top:3px;font-size:1.1em}
+.cell small{position:absolute;right:5px;bottom:2px;font-size:.7em;color:var(--mut)}
+.cell.t7 b{color:var(--dred)}
+.cell.cn b{color:var(--red)}
+.cell.out{opacity:.45}
+.cell.today{background:var(--teal)}
+.cell.today small{color:var(--ink)}
+.cell.sel{outline:2.5px solid var(--acc);outline-offset:-1px}
+.st{position:absolute;right:4px;top:1px;font-style:normal;color:var(--acc);font-size:.8em}
+.dot{position:absolute;left:6px;bottom:5px;width:6px;height:6px;border-radius:50%;background:var(--pri)}
+#det{flex:1;overflow-y:auto;padding:12px 16px;min-height:140px}
+.mf{display:flex;justify-content:flex-end;gap:8px;padding:8px 12px;border-top:1px solid var(--line)}
+.mf button{height:44px;min-width:48px;padding:0 14px;border-radius:12px;background:var(--chip);display:flex;align-items:center;justify-content:center;gap:6px;font-weight:600}
+.mf button.on{background:var(--pri);color:#fff}
+.row{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:9px 4px;border-bottom:1px solid var(--line)}
+.row b{min-width:48px;color:var(--pri)}
+.row span{flex:1}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#12263f;color:#fff;padding:8px 16px;border-radius:999px;z-index:20;font-size:.9em}
+#toast[hidden]{display:none}
+@media(prefers-reduced-motion:no-preference){.sheet{animation:up .18s ease-out}@keyframes up{from{transform:translateY(24px);opacity:.6}}}
+.tabs,.seg{display:flex;gap:6px;margin-bottom:8px}
+.tabs button,.seg button{flex:1;height:38px;border-radius:999px;background:var(--chip);font-weight:600;display:flex;align-items:center;justify-content:center;gap:6px;color:var(--ink)}
+.tabs .on,.seg .on{background:var(--pri);color:#fff}
+.fb{flex:1;overflow-y:auto;padding:12px 14px;display:flex;flex-direction:column;gap:10px}
+.fb label{display:flex;flex-direction:column;gap:3px;font-size:.85em;color:var(--mut)}
+.fb input,.fb select,.fb textarea{font:inherit;color:var(--ink);padding:9px 10px;border:1px solid var(--line);border-radius:10px;width:100%;background:#fff}
+.fb .chk{flex-direction:row;align-items:center;gap:8px;color:var(--ink)}
+.fb .chk input{width:20px;height:20px}
+.two{display:flex;gap:8px}
+.two>*{flex:1;min-width:0}
+.btn{height:44px;border-radius:12px;background:var(--chip);display:flex;align-items:center;justify-content:center;gap:6px;font-weight:600;color:var(--ink)}
+.mh span{display:flex;align-items:center;gap:6px}
+/* gọn hơn cho mobile */
+main{padding:8px 10px}
+header{gap:6px;margin-bottom:8px}
+.date{min-height:38px;padding:6px 10px;font-size:1em;border-radius:10px}
+.hr{gap:6px}
+.fl,.mb{width:38px;height:38px;border-radius:10px}
+.fl svg{width:26px;height:17px}
+.card{border-radius:14px;padding:10px 12px;margin-bottom:8px}
+h3{font-size:1.08em}
+h4{margin:8px 0 4px}
+.xs{margin-top:6px}
+.chips{gap:4px}
+.chip{padding:2px 8px;font-size:.85em}
+#agl{max-height:calc(290px*var(--fs,1));overflow-y:auto;overscroll-behavior:contain;margin:0 -4px;padding:0 4px}
+.cell{height:calc(44px*var(--fs,1))}
+.cell b{top:2px}
+.mh{padding:6px 10px}
+.mh button{width:36px;height:36px}
+#det{padding:8px 14px}
+.mf{padding:6px 10px}
+.mf button{height:40px}
+.fb{padding:10px 12px;gap:8px}
+@media(prefers-reduced-motion:no-preference){.rec{animation:pl 1s infinite}@keyframes pl{50%{opacity:.6}}}
+/* thời tiết */
+.wchips{display:flex;flex-wrap:wrap;gap:6px;margin:2px 0 4px}
+.wc{display:inline-flex;align-items:center;height:30px;border-radius:999px;background:rgba(255,255,255,.18);color:#fff;font-size:.85em;font-weight:600;padding:0 4px 0 10px;gap:2px;user-select:none;-webkit-user-select:none}
+.wc[data-i]{touch-action:none}
+.wc button{display:inline-flex;align-items:center;gap:4px;height:100%;color:inherit}
+.wc button+button{padding:0 4px}
+.wc .ic{width:1em;height:1em}
+.wc.on{background:#0d3b4a;box-shadow:inset 0 0 0 1.5px var(--teal)}
+.wc.add{background:none;border:1.5px dashed rgba(255,255,255,.6);padding:0 10px}
+.wc.add button{padding:0}
+.wc:not([data-i]):not(.add){padding-right:10px}
+.wc.drag{transform:scale(1.08);box-shadow:0 4px 12px rgba(0,0,0,.4)}
+.wloc{color:#fff;font-weight:600;font-size:.9em;margin:2px 2px 8px;display:flex;align-items:center;gap:4px}
+.wmain{display:flex;align-items:center;gap:10px;margin:4px 0;cursor:pointer}
+.wico{font-size:2.2em;line-height:1}
+.wtemp{font-size:2.2em;font-weight:800}
+.wdesc{display:flex;flex-direction:column}
+.wdesc small{color:var(--mut)}
+.wgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.wst{background:#eef2f7;border-radius:10px;padding:4px 6px;text-align:center;display:flex;flex-direction:column;justify-content:center;min-height:42px}
+.wst small{font-size:.72em;color:var(--mut)}
+.wst.wide{grid-column:span 2}
+.wtabs{display:flex;gap:14px;margin:4px 0 2px}
+.wtabs button{padding:3px 0;font-size:.85em;font-weight:600;color:var(--mut);border-bottom:2px solid transparent}
+.wtabs .on{color:var(--ink);border-color:var(--acc)}
+.chart{width:100%;height:auto;display:block}
+.cl{font:600 11px system-ui,sans-serif;fill:#12263f;text-anchor:middle}
+.cx{font:11px system-ui,sans-serif;fill:#5d6b82;text-anchor:middle}
+.days{display:flex;gap:6px;overflow-x:auto;padding:4px 2px 8px;margin-top:4px}
+.dc{flex:none;width:98px;background:#f4f7fb;border-radius:12px;padding:6px 4px;display:flex;flex-direction:column;align-items:center;gap:1px;font-size:.8em;color:var(--ink);border:2px solid transparent}
+.dc.on{border-color:var(--acc)}
+.dc .wico{font-size:1.7em}
+.dc small{color:var(--mut)}
+.hi{color:#d98e00}
+.lo{color:var(--pri)}
+.aq{color:#fff;border-radius:6px;padding:1px 8px;font-size:.85em;font-weight:700;margin-top:2px}
+.wleg{display:flex;gap:12px;font-size:.78em;color:var(--mut);margin-top:2px}
+.wvh,#wx{max-width:560px;margin:0 auto}
+/* gọn thời tiết */
+.wchips{gap:5px;margin:0 0 3px}
+.wc{height:27px;font-size:.8em}
+.wloc{margin:0 2px 4px;font-size:.85em}
+#wx .card,#wx .card{padding:7px 10px;margin-bottom:6px;border-radius:12px}
+.wmain{margin:0;gap:8px}
+.wico{font-size:1.7em}
+.wtemp{font-size:1.9em;line-height:1.1}
+.wgrid{gap:4px}
+.wst{min-height:32px;padding:2px 4px}
+.wst small{font-size:.68em}
+.wst b{font-size:.9em}
+.wtabs{margin:2px 0 0}
+.wtabs button{padding:1px 0}
+.days{padding:2px 2px 4px;margin-top:2px;gap:5px}
+.dc{width:92px;padding:5px 3px;font-size:.74em;border-radius:10px}
+.dc .wico{font-size:1.5em}
+.leg{font-size:.68em;line-height:1.3;margin-top:2px}
+/* thẻ 10 ngày +20% */
+.dc{width:110px;padding:6px 4px;font-size:.89em;border-radius:12px}
+.dc .wico{font-size:1.8em}
+/* thấp còn 90%: thẻ hiện tại và thẻ 10 ngày */
+.dc{line-height:1.2;padding-top:5px;padding-bottom:5px}
+.dc .wico{font-size:1.6em;line-height:1.1}
+.aq{margin-top:1px}
+/* v11: popup lên top, ngày âm nhỏ, icon lịch/nhật ký, xem ảnh */
+.ov{align-items:flex-start;padding-top:env(safe-area-inset-top)}
+.sheet{border-radius:0 0 20px 20px;max-height:92dvh}
+.date{font-size:.8em;min-height:30px;padding:3px 10px;gap:6px;border-radius:9px}
+.date .ic{width:1.1em;height:1.1em}
+.mb{width:32px;height:32px;border-radius:9px}
+.lgb svg{width:24px;height:16px;border-radius:2px}
+.cx.s{font-size:8.5px}
+/* v12: chữ nhỏ hơn + cài đặt */
+.tabs button,.seg button{font-size:.8em}
+.mf button{font-size:.86em}
+.btn{font-size:.86em}
+.mh{font-size:1em}
+h3{font-size:1em}
+.chip{font-size:.8em}
+.row{font-size:.92em}
+.fb input,.fb select,.fb textarea{font-size:.9em}
+.fb label{font-size:.8em}
+.wtemp{font-size:1.65em}
+.dc{font-size:.8em}
+.sh{display:flex;align-items:center;gap:6px;font-weight:700;font-size:.82em;color:var(--pri);margin-top:6px}
+.sh b{margin-left:auto;color:var(--ink)}
+.sh button{width:30px;height:30px;border-radius:50%;background:var(--chip);display:grid;place-items:center;color:var(--pri)}
+.fb input[type=range]{padding:0;border:0;accent-color:var(--pri);height:28px}
+.chg{margin-bottom:8px;font-size:.9em}
+.chg b{color:var(--pri)}
+.chg small{color:var(--mut);margin-left:6px}
+.chg p{margin:1px 0}
+.abt{display:flex;gap:10px;align-items:flex-start;margin:7px 0;font-size:.9em}
+.abt .ic{color:var(--pri);margin-top:1px}
+/* v13: số trên đồ thị nhỏ hơn */
+.cl{font-size:9px}
+.cx{font-size:10px}
+.cx.s{font-size:8.5px}
+/* v14: nền thời tiết động */
+#sky{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none;background:var(--sk,linear-gradient(#0b1b3a,#2a3f73))}
+.bgp #sky *{animation-play-state:paused!important}
+#sky.chg{animation:skyin .9s ease-out}
+@keyframes skyin{from{opacity:0}to{opacity:1}}
+#sky i{position:absolute;display:block}
+#sky .sun{top:6%;right:9%;width:84px;height:84px;border-radius:50%;background:radial-gradient(circle,#fffbe0 0 38%,#ffe27a 39% 62%,rgba(255,215,100,0) 74%);box-shadow:0 0 90px 36px rgba(255,224,130,.5);animation:pulse 7s ease-in-out infinite}
+#sky .sun.dim{opacity:.55;box-shadow:0 0 70px 24px rgba(255,224,130,.3)}
+#sky .moon{top:8%;right:12%;width:62px;height:62px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fffdf0,#e9e4c8 70%);box-shadow:0 0 50px 14px rgba(255,248,210,.35)}
+#sky .moon.dim{opacity:.5}
+@keyframes pulse{50%{transform:scale(1.07);opacity:.92}}
+#sky .cl{top:var(--y);left:-30%;width:170px;height:52px;border-radius:52px;background:rgba(var(--c),var(--a));animation:drift var(--d) linear var(--o) infinite}
+#sky .cl::before,#sky .cl::after{content:"";position:absolute;border-radius:50%;background:inherit}
+#sky .cl::before{left:26px;top:-24px;width:68px;height:68px}
+#sky .cl::after{left:76px;top:-34px;width:86px;height:86px}
+@keyframes drift{from{transform:translateX(0) scale(var(--s))}to{transform:translateX(155vw) scale(var(--s))}}
+#sky .dr{top:-12%;left:var(--x);width:1.5px;height:var(--h);background:linear-gradient(rgba(200,220,245,0),rgba(200,220,245,.8));animation:fall var(--t) linear var(--o) infinite}
+@keyframes fall{from{transform:translate3d(0,0,0) rotate(12deg)}to{transform:translate3d(-70px,118vh,0) rotate(12deg)}}
+#sky .fk{top:-6%;left:var(--x);width:var(--z);height:var(--z);border-radius:50%;background:#fff;opacity:.85;animation:snow var(--t) linear var(--o) infinite}
+@keyframes snow{0%{transform:translate3d(0,0,0)}50%{transform:translate3d(24px,56vh,0)}100%{transform:translate3d(-12px,114vh,0)}}
+#sky .sr{left:var(--x);top:var(--y);width:var(--z);height:var(--z);border-radius:50%;background:#fff;animation:tw var(--t) ease-in-out var(--o) infinite}
+@keyframes tw{50%{opacity:.2}}
+#sky .bolt{inset:0;animation:bolt 8s infinite}
+@keyframes bolt{0%,91%,95%,100%{background:rgba(255,255,255,0)}92%{background:rgba(255,255,255,.5)}93%{background:rgba(255,255,255,.05)}94%{background:rgba(255,255,255,.38)}}
+#sky .fg{left:-20%;width:140%;height:120px;top:var(--y);background:linear-gradient(90deg,transparent,rgba(255,255,255,.38),transparent);filter:blur(14px);animation:fogm var(--d) ease-in-out var(--o) infinite alternate}
+@keyframes fogm{to{transform:translateX(20%)}}
+@media(prefers-reduced-motion:reduce){#sky *{animation:none!important}#sky .dr,#sky .fk,#sky .bolt{display:none}}
+.card{background:rgba(255,255,255,.9);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);box-shadow:0 4px 18px rgba(0,0,0,.14)}
+.date,.mb{background:rgba(8,24,52,.38);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.wc{background:rgba(8,24,52,.38)}
+.wc.on{background:rgba(8,24,52,.72)}
+.wc.add{background:none}
+.wloc,.date,.wvh{text-shadow:0 1px 3px rgba(0,0,0,.45)}
+/* v15: bố cục kiểu app lịch thời tiết */
+.date .lg{width:18px;height:18px;border-radius:4px;flex:none}
+.hero{background:rgba(8,26,56,.36);-webkit-backdrop-filter:blur(14px) saturate(130%);backdrop-filter:blur(14px) saturate(130%);border:1px solid rgba(255,255,255,.2);border-radius:18px;padding:10px 12px;margin-bottom:8px;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.25)}
+.hrow{display:flex;align-items:center;gap:8px}
+.hico{font-size:3em;line-height:1;filter:drop-shadow(0 2px 6px rgba(0,0,0,.25))}
+.htemp{font-size:3.5em;font-weight:300;line-height:1;letter-spacing:-2px}
+.htemp small{font-size:.3em;font-weight:500;letter-spacing:0;vertical-align:top;margin-left:2px;position:relative;top:.4em}
+.hside{display:flex;flex-direction:column;margin-left:auto;text-align:right;font-size:.82em;gap:1px;min-width:0}
+.hside b{font-size:1.15em}
+.hmeta{font-size:.72em;opacity:.88;margin:5px 0 6px;display:flex;align-items:center;gap:4px;flex-wrap:wrap}
+.hmeta .ic{width:1em;height:1em}
+.hgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
+.hc{background:rgba(255,255,255,.15);border-radius:10px;padding:2px 4px;text-align:center;min-height:30px;display:flex;flex-direction:column;justify-content:center}
+.hc small{font-size:.66em;opacity:.85}
+.hc b{font-size:.85em}
+.hc.wide{grid-column:span 2}
+/* v17: hai kiểu khung. Mặc định "kính mờ" (tối, hơi trong); html.pl = "sáng" (nền sáng, gần như không trong suốt) */
+.ov{padding:calc(env(safe-area-inset-top) + 14px) 8px 8px}
+.sheet{border-radius:20px;max-height:calc(100dvh - 28px - env(safe-area-inset-top))}
+*,*::before,*::after{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+.date,.mb{background:rgba(8,24,52,.5)}
+html:not(.pl) .hero,html:not(.pl) #ag.card,html:not(.pl) #wx .card,html:not(.pl) #wx .card{background:linear-gradient(160deg,rgba(255,255,255,.17),rgba(255,255,255,.06)),rgba(8,26,56,.46);border:1px solid rgba(255,255,255,.2);color:#fff;box-shadow:0 6px 22px rgba(0,0,0,.2);text-shadow:0 1px 2px rgba(0,0,0,.25)}
+html:not(.pl) #ag .mut,html:not(.pl) #wx .mut,html:not(.pl) #wx .mut{color:rgba(255,255,255,.74)}
+html:not(.pl) #wx .cl,html:not(.pl) #wx .cl{fill:#fff}
+html:not(.pl) #wx .cx,html:not(.pl) #wx .cx{fill:rgba(255,255,255,.78)}
+html:not(.pl) #wx .wtabs button,html:not(.pl) #wx .wtabs button{color:rgba(255,255,255,.7)}
+html:not(.pl) #wx .wtabs .on,html:not(.pl) #wx .wtabs .on{color:#fff;border-color:#ffc233}
+html:not(.pl) #wx .wst{background:rgba(255,255,255,.14)}
+html:not(.pl) #wx .wst small{color:rgba(255,255,255,.78)}
+html:not(.pl) #wx .dc{background:rgba(255,255,255,.12);color:#fff}
+html:not(.pl) #wx .dc.on{border-color:#ffc233}
+html:not(.pl) #wx .dc small{color:rgba(255,255,255,.76)}
+html:not(.pl) #wx .hi{color:#ffcf5a}
+html:not(.pl) #wx .lo{color:#8fd0ff}
+html:not(.pl) .sheet{background:linear-gradient(160deg,rgba(255,255,255,.11),rgba(255,255,255,.03)),rgba(10,28,60,.93);color:#fff;border:1px solid rgba(255,255,255,.24);box-shadow:0 14px 44px rgba(0,0,0,.5);color-scheme:dark}
+html:not(.pl) .sheet .mh{background:linear-gradient(90deg,rgba(47,155,255,.38),rgba(255,255,255,.07));border-bottom:1px solid rgba(255,255,255,.16)}
+html:not(.pl) .sheet .mh button{background:rgba(255,255,255,.18)}
+html:not(.pl) .sheet .mf{border-top-color:rgba(255,255,255,.16)}
+html:not(.pl) .sheet .mf button,html:not(.pl) .sheet .btn,html:not(.pl) .sheet .seg button,html:not(.pl) .sheet .tabs button{background:rgba(255,255,255,.14);color:#fff}
+html:not(.pl) .sheet .mf button.on,html:not(.pl) .sheet .seg .on,html:not(.pl) .sheet .tabs .on{background:#2f9bff;color:#fff}
+html:not(.pl) .sheet .mut{color:rgba(255,255,255,.72)}
+html:not(.pl) .sheet .sh{color:#8fd6ff}
+html:not(.pl) .sheet .sh b{color:#fff}
+html:not(.pl) .sheet .sh button{background:rgba(255,255,255,.16);color:#fff}
+html:not(.pl) .sheet .fb input,html:not(.pl) .sheet .fb select,html:not(.pl) .sheet .fb textarea{background:rgba(255,255,255,.12);color:#fff;border-color:rgba(255,255,255,.3)}
+html:not(.pl) .sheet .fb input::placeholder,html:not(.pl) .sheet .fb textarea::placeholder{color:rgba(255,255,255,.55)}
+html:not(.pl) .sheet select option{background:#12284a;color:#fff}
+html:not(.pl) .sheet .fb label{color:rgba(255,255,255,.78)}
+html:not(.pl) .sheet .fb .chk{color:#fff}
+html:not(.pl) .sheet .chip{background:rgba(255,255,255,.16);color:#fff}
+html:not(.pl) .sheet .chip small{color:rgba(255,255,255,.72)}
+html:not(.pl) .sheet .row{color:#fff;border-bottom-color:rgba(255,255,255,.14)}
+html:not(.pl) .sheet .row b{color:#8fd6ff}
+html:not(.pl) .sheet h4{color:#8fd6ff}
+html:not(.pl) .sheet h4.g{color:#6be08f}
+html:not(.pl) .sheet h4.b{color:#ff9d9d}
+html:not(.pl) .sheet .hol{color:#fff}
+html:not(.pl) .sheet .hol.off{color:#ff9d9d}
+html:not(.pl) .sheet .chg b{color:#8fd6ff}
+html:not(.pl) .sheet .abt .ic{color:#8fd6ff}
+html:not(.pl) .sheet #grid{background:rgba(255,255,255,.05)}
+html:not(.pl) .sheet .wh{color:#8fd6ff}
+html:not(.pl) .sheet .wh.cn{color:#ff9d9d}
+html:not(.pl) .sheet .wh.t7{color:#ffb3a8}
+html:not(.pl) .sheet .cell{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.14);color:#fff}
+html:not(.pl) .sheet .cell small{color:rgba(255,255,255,.7)}
+html:not(.pl) .sheet .cell.t7 b{color:#ffb3a8}
+html:not(.pl) .sheet .cell.cn b{color:#ff9d9d}
+html:not(.pl) .sheet .cell.today,html:not(.pl) .sheet .cell.today.hasev{background:#16808d}
+html:not(.pl) .sheet .cell.today small{color:#fff}
+html.pl .card,html.pl .hero{background:rgba(255,255,255,.97);border:1px solid #fff;color:var(--ink);box-shadow:0 6px 20px rgba(0,0,0,.18);text-shadow:none}
+html.pl .hc{background:#eef2f7}
+html.pl .hc small,html.pl .hmeta{color:var(--mut);opacity:1}
+html.pl .sheet{background:#fff;border:1px solid #fff;box-shadow:0 14px 44px rgba(0,0,0,.4)}
+html.pl .aqc{color:var(--aqd)!important}
+html.pl .lh{color:#d98e00}
+html.pl .ll{color:#0f6290}
+html.pl #wx path[stroke="#7cc4ff"]{stroke:#0f6290}
+html.pl #wx circle[fill="#7cc4ff"]{fill:#0f6290}
+.lh{color:#ffc233}
+.ll{color:#7cc4ff}
+/* v18: nút và ô nhập gọn, cân đối với chữ; bớt khoảng trắng (đơn vị em nên đổi theo cỡ chữ) */
+.fb{padding:8px 12px;gap:6px;overflow-x:hidden}
+.fb>*{min-width:0;max-width:100%}
+.mh{padding:.3em .7em;font-size:.95em}
+.mh button{width:2.3em;height:2.3em}
+.mh .ic{width:1.15em;height:1.15em}
+.mf{padding:.4em .7em;gap:6px}
+.mf button{font-size:.84em;min-height:2.6em;min-width:0;height:auto;padding:0 1em;border-radius:10px;gap:5px}
+.mf .ic,.btn .ic,.seg .ic,.tabs .ic{width:1.1em;height:1.1em}
+.btn{font-size:.84em;min-height:2.6em;height:auto;padding:0 .9em;border-radius:10px;gap:5px}
+.seg,.tabs{gap:5px;margin-bottom:3px}
+.seg button{font-size:.82em;min-height:2.5em;height:auto;padding:0 .8em}
+.fb input,.fb select,.fb textarea{padding:.5em .7em;border-radius:9px;font-size:.88em}
+.fb textarea{min-height:4.4em}
+.fb label{font-size:.76em;gap:2px}
+.fb .chk{gap:6px;font-size:.86em}
+.fb .chk input{width:1.1em;height:1.1em;padding:0}
+.fb input[type=range]{height:1.6em}
+.sh{margin-top:3px;font-size:.78em;gap:5px}
+.sh .ic{width:1.15em;height:1.15em}
+.sh button{width:2em;height:2em}
+.two{gap:6px}
+#det{padding:6px 12px}
+.chip{padding:1px 8px}
+.cell{height:calc(40px*var(--fs,1))}
+.wh{font-size:.78em;padding:2px 0}
+.row{padding:6px 4px}
+.fb p.mut{font-size:.74em;line-height:1.3;margin:0}
+</style>
+</head>
+<body>
+<div id="sky" aria-hidden="true"></div>
+<main>
+ <header>
+  <button class="date" id="dateBtn"></button>
+  <div class="hr"><button class="mb" id="menu" data-ic="menu"></button></div>
+ </header>
+ <div id="home"></div>
+</main>
+
+<div class="ov" id="modal" hidden>
+ <div class="sheet" role="dialog" aria-modal="true">
+  <div class="mh"><button id="prev" data-ic="prev"></button><span id="mt"></span><button id="next" data-ic="next"></button></div>
+  <div id="grid"></div>
+  <div id="det"></div>
+  <div class="mf"><button id="yr" data-ic="list"></button><button id="tdy"></button><button id="cls" data-ic="x"></button></div>
+ </div>
+</div>
+<div id="toast" hidden></div>
+<div class="ov" id="sm" hidden></div>
+<div class="ov" id="cm" hidden></div>
+<div class="ov" id="xm" hidden></div>
+
+<script>
+const LS=new Proxy(window.localStorage,{get:(t,k)=>k=='getItem'?x=>t.getItem('tla_'+x):k=='setItem'?(x,v)=>t.setItem('tla_'+x,v):k=='removeItem'?x=>t.removeItem('tla_'+x):typeof k=='string'?t.getItem('tla_'+k):undefined,set:(t,k,v)=>{t.setItem('tla_'+k,String(v));return true}});
+
+//#LUNAR
+const PI=Math.PI;
+function jdFromDate(dd,mm,yy){const a=Math.floor((14-mm)/12),y=yy+4800-a,m=mm+12*a-3;let jd=dd+Math.floor((153*m+2)/5)+365*y+Math.floor(y/4)-Math.floor(y/100)+Math.floor(y/400)-32045;if(jd<2299161)jd=dd+Math.floor((153*m+2)/5)+365*y+Math.floor(y/4)-32083;return jd}
+function NewMoon(k){const T=k/1236.85,T2=T*T,T3=T2*T,dr=PI/180;let J=2415020.75933+29.53058868*k+0.0001178*T2-0.000000155*T3;J+=0.00033*Math.sin((166.56+132.87*T-0.009173*T2)*dr);const M=359.2242+29.10535608*k-0.0000333*T2-0.00000347*T3,Mp=306.0253+385.81691806*k+0.0107306*T2+0.00001236*T3,F=21.2964+390.67050646*k-0.0016528*T2-0.00000239*T3;let C=(0.1734-0.000393*T)*Math.sin(M*dr)+0.0021*Math.sin(2*dr*M);C-=0.4068*Math.sin(Mp*dr);C+=0.0161*Math.sin(dr*2*Mp);C-=0.0004*Math.sin(dr*3*Mp);C+=0.0104*Math.sin(dr*2*F);C-=0.0051*Math.sin(dr*(M+Mp));C-=0.0074*Math.sin(dr*(M-Mp));C+=0.0004*Math.sin(dr*(2*F+M));C-=0.0004*Math.sin(dr*(2*F-M));C-=0.0006*Math.sin(dr*(2*F+Mp));C+=0.0010*Math.sin(dr*(2*F-Mp));C+=0.0005*Math.sin(dr*(2*Mp+M));const dt=T<-11?0.001+0.000839*T+0.0002261*T2-0.00000845*T3-0.000000081*T*T3:-0.000278+0.000265*T+0.000262*T2;return J+C-dt}
+function SunLongitude(j){const T=(j-2451545.5)/36525,T2=T*T,dr=PI/180,M=357.52910+35999.05030*T-0.0001559*T2-0.00000048*T*T2,L0=280.46645+36000.76983*T+0.0003032*T2;let DL=(1.914600-0.004817*T-0.000014*T2)*Math.sin(dr*M);DL+=(0.019993-0.000101*T)*Math.sin(dr*2*M)+0.000290*Math.sin(dr*3*M);let L=(L0+DL)*dr;L-=PI*2*Math.floor(L/(PI*2));return L}
+const sunLong=(d,tz)=>Math.floor(SunLongitude(d-0.5-tz/24)/PI*6);
+const newMoonDay=(k,tz)=>Math.floor(NewMoon(k)+0.5+tz/24);
+function lunarMonth11(yy,tz){const off=jdFromDate(31,12,yy)-2415021,k=Math.floor(off/29.530588853);let nm=newMoonDay(k,tz);if(sunLong(nm,tz)>=9)nm=newMoonDay(k-1,tz);return nm}
+function leapOffset(a11,tz){const k=Math.floor((a11-2415021.076998695)/29.530588853+0.5);let last=0,i=1,arc=sunLong(newMoonDay(k+i,tz),tz);do{last=arc;i++;arc=sunLong(newMoonDay(k+i,tz),tz)}while(arc!=last&&i<14);return i-1}
+function solar2lunar(dd,mm,yy,tz){const dn=jdFromDate(dd,mm,yy),k=Math.floor((dn-2415021.076998695)/29.530588853);let ms=newMoonDay(k+1,tz);if(ms>dn)ms=newMoonDay(k,tz);let a11=lunarMonth11(yy,tz),b11=a11,ly;if(a11>=ms){ly=yy;a11=lunarMonth11(yy-1,tz)}else{ly=yy+1;b11=lunarMonth11(yy+1,tz)}const ld=dn-ms+1,diff=Math.floor((ms-a11)/29);let lp=0,lm=diff+11;if(b11-a11>365){const lo=leapOffset(a11,tz);if(diff>=lo){lm=diff+10;if(diff==lo)lp=1}}if(lm>12)lm-=12;if(lm>=11&&diff<4)ly-=1;return[ld,lm,ly,lp]}
+//#/LUNAR
+
+const CAN=['Giáp','Ất','Bính','Đinh','Mậu','Kỷ','Canh','Tân','Nhâm','Quý'];
+const CHI=['Tý','Sửu','Dần','Mão','Thìn','Tỵ','Ngọ','Mùi','Thân','Dậu','Tuất','Hợi'];
+const HD=[[0,1,3,6,8,9],[2,3,5,8,10,11],[0,1,4,5,7,10],[0,2,3,6,7,9],[2,4,5,8,9,11],[1,4,6,7,10,11]];
+const TRN=['Kiến','Trừ','Mãn','Bình','Định','Chấp','Phá','Nguy','Thành','Thu','Khai','Bế'];
+const TR=[{g:['xh','cuoi'],b:['xd','nt']},{g:['ct'],b:['xh']},{g:['kt','xh'],b:['xd']},{g:['cuoi','xh'],b:['kk']},{g:['cuoi','kk','kt'],b:['ct']},{g:['xd','tr'],b:['xh','nt']},{g:[],b:['cuoi','kt','kk','xd','nt']},{g:[],b:['xh','xd']},{g:['cuoi','kt','kk','nt','xd'],b:[]},{g:['tr','kt'],b:['xh','cuoi']},{g:['cuoi','kt','xh','xd','nt','kk'],b:[]},{g:[],b:['cuoi','xh','kt','ct']}];
+const ACT={cuoi:['Cưới hỏi','Wedding'],xd:['Động thổ, xây dựng','Construction'],kt:['Khai trương','Open a business'],xh:['Xuất hành','Travel'],kk:['Ký kết','Sign contracts'],nt:['Nhập trạch','Move in'],ct:['Chữa bệnh','Medical care'],tr:['Trồng trọt','Planting']};
+const SOL={'1-1':['Tết Dương lịch','New Year’s Day',1],'14-2':['Valentine','Valentine’s Day'],'8-3':['Quốc tế Phụ nữ','Women’s Day'],'30-4':['Giải phóng miền Nam','Reunification Day',1],'1-5':['Quốc tế Lao động','Labour Day',1],'1-6':['Quốc tế Thiếu nhi','Children’s Day'],'2-9':['Quốc khánh','National Day',1],'20-10':['Phụ nữ Việt Nam','Vietnamese Women’s Day'],'20-11':['Nhà giáo Việt Nam','Teachers’ Day'],'24-12':['Đêm Giáng sinh','Christmas Eve'],'25-12':['Giáng sinh','Christmas']};
+const LUN={'1-1':['Mùng 1 Tết','Lunar New Year',1],'2-1':['Mùng 2 Tết','Tet, day 2',1],'3-1':['Mùng 3 Tết','Tet, day 3',1],'4-1':['Mùng 4 Tết','Tet, day 4',1],'5-1':['Mùng 5 Tết','Tet, day 5',1],'15-1':['Rằm tháng Giêng','Lantern Festival'],'10-3':['Giỗ Tổ Hùng Vương','Hung Kings’ Festival',1],'15-4':['Phật đản','Vesak'],'5-5':['Tết Đoan Ngọ','Duanwu'],'15-7':['Vu Lan','Ullambana'],'15-8':['Tết Trung thu','Mid-Autumn Festival'],'23-12':['Ông Táo chầu trời','Kitchen Gods Day']};
+const LANG={
+ vi:{
+  appname:"Thời tiết & Lịch âm",
+  wl:["Chủ nhật", "Thứ hai", "Thứ ba", "Thứ tư", "Thứ năm", "Thứ sáu", "Thứ bảy"],
+  ws:["CN", "T2", "T3", "T4", "T5", "T6", "T7"],
+  lunar:"Âm lịch",
+  today:"Hôm nay",
+  day:"Ngày",
+  month:"tháng",
+  leap:"nhuận",
+  off:"Nghỉ",
+  hd:"Giờ hoàng đạo",
+  good:"Nên làm",
+  bad:"Không nên",
+  ref:"Chỉ mang tính tham khảo · Trực",
+  cal:"Lịch & nhật ký",
+  yr:"Lễ trong năm",
+  pnl:"Kiểu khung",
+  pgl:"Kính mờ",
+  plt:"Sáng",
+  fx:"Hiệu ứng nền động",
+  now:"Bây giờ",
+  lang:"Ngôn ngữ",
+  fsz:"Cỡ chữ",
+  unit:"Đơn vị nhiệt độ",
+  rs:"Khôi phục",
+  upd:"Cập nhật",
+  about:"Giới thiệu",
+  ver:"Phiên bản",
+  l1:"khả năng mưa",
+  l2:"gió mạnh nhất",
+  l3:"độ ẩm",
+  l4:"chỉ số không khí (chỉ có dự báo cho khoảng 7 ngày đầu)",
+  yourloc:"Vị trí của bạn",
+  add:"Thêm",
+  updated:"cập nhật lúc",
+  stale:"dữ liệu cũ",
+  feels:"cảm giác như",
+  hum:"Độ ẩm",
+  wind:"Gió",
+  cloud:"Mây che phủ",
+  rainmm:"Lượng mưa",
+  aqi:"Không khí",
+  h24:"Theo giờ · 24 giờ tới (từ ",
+  tabt:"Nhiệt độ",
+  tabr:"Khả năng mưa",
+  d10:"10 ngày tới (bấm vào một ngày để xem theo giờ)",
+  c10:"Đồ thị nhiệt độ và khả năng mưa",
+  hi:"Cao nhất",
+  lo:"Thấp nhất",
+  rainp:"Khả năng mưa",
+  na:"Chưa có",
+  todayS:"Nay",
+  nodata:"Chưa có dữ liệu thời tiết. Cần mạng ít nhất một lần.",
+  loading:"Đang tải…",
+  searchc:"Tìm thành phố…",
+  nores:"Không tìm thấy",
+  neednet:"Cần kết nối mạng để tìm",
+  nogps:"Không lấy được vị trí",
+  share:"Chia sẻ",
+  set:"Cài đặt",
+  done:"Xong",
+  all:"Tất cả",
+  time:"Thêm giờ",
+  from:"Từ ngày",
+  to:"Đến ngày"
+ },
+ en:{
+  appname:"Weather & Lunar Calendar",
+  wl:["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"],
+  ws:["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"],
+  lunar:"Lunar",
+  today:"Today",
+  day:"Day",
+  month:"month",
+  leap:"leap",
+  off:"Day off",
+  hd:"Auspicious hours",
+  good:"Good for",
+  bad:"Avoid",
+  ref:"For reference only · Trực",
+  cal:"Calendar & diary",
+  yr:"Holidays this year",
+  pnl:"Panel style",
+  pgl:"Frosted",
+  plt:"Bright",
+  fx:"Animated background",
+  now:"Now",
+  lang:"Language",
+  fsz:"Font size",
+  unit:"Temperature unit",
+  rs:"Restore",
+  upd:"Updates",
+  about:"About",
+  ver:"Version",
+  l1:"rain chance",
+  l2:"max wind",
+  l3:"humidity",
+  l4:"air quality index (forecast only for about the first 7 days)",
+  yourloc:"Your location",
+  add:"Add",
+  updated:"updated",
+  stale:"old data",
+  feels:"feels like",
+  hum:"Humidity",
+  wind:"Wind",
+  cloud:"Cloud cover",
+  rainmm:"Rainfall",
+  aqi:"Air quality",
+  h24:"Hourly · next 24h (from ",
+  tabt:"Temp",
+  tabr:"Rain chance",
+  d10:"Next 10 days (tap a day for hourly)",
+  c10:"Temperature and rain chance",
+  hi:"High",
+  lo:"Low",
+  rainp:"Rain chance",
+  na:"N/A",
+  todayS:"Now",
+  nodata:"No weather data yet. Needs network at least once.",
+  loading:"Loading…",
+  searchc:"Search city…",
+  nores:"Not found",
+  neednet:"Network needed to search",
+  nogps:"Location unavailable",
+  share:"Share",
+  set:"Settings",
+  done:"Done",
+  all:"All",
+  time:"Add time",
+  from:"From",
+  to:"To"
+ }
+};
+let lang=LS.lang||'vi';
+const L=()=>LANG[lang],t=k=>L()[k]??k,li=lang=>lang=='vi'?0:1,p2=n=>String(n).padStart(2,'0'),$=s=>document.querySelector(s);
+
+const IC={cal:'<path d="M7 2v3M17 2v3M3 9h18M5 4h14a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z"/>',prev:'<path d="M15 18l-6-6 6-6"/>',next:'<path d="M9 18l6-6-6-6"/>',x:'<path d="M6 6l12 12M18 6L6 18"/>',list:'<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>',menu:'<path d="M4 6h16M4 12h16M4 18h16"/>',clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',ok:'<path d="M5 13l4 4L19 7"/>',target:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.5"/>',book:'<path d="M4 4h12a3 3 0 0 1 3 3v13H7a3 3 0 0 1-3-3zM4 17a3 3 0 0 1 3-3h12"/>',img:'<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="1.5"/><path d="M21 16l-5-5-8 8"/>',rep:'<path d="M17 2l3 3-3 3M4 11V9a4 4 0 0 1 4-4h12M7 22l-3-3 3-3M20 13v2a4 4 0 0 1-4 4H4"/>',trash:'<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>',edit:'<path d="M4 20h4L19 9l-4-4L4 16z"/>',plus:'<path d="M12 5v14M5 12h14"/>',camera:'<path d="M4 8h3l2-3h6l2 3h3v12H4z"/><circle cx="12" cy="13" r="3.5"/>',qr:'<rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><path d="M14 14h3v3M21 14v7h-4M14 21v-1"/>',mic:'<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>',bell:'<path d="M6 16v-5a6 6 0 0 1 12 0v5l2 2H4zM10 21h4"/>',gear:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/>',share:'<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 10.5l6.8-4M8.6 13.5l6.8 4"/>',dl:'<path d="M12 4v11M7 11l5 5 5-5M5 20h14"/>',pin:'<path d="M12 21s7-6.2 7-11a7 7 0 0 0-14 0c0 4.8 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/>',globe:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>',type:'<path d="M5 20L11 4l6 16M7.5 14h7"/>',info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5h.01"/>',upl:'<path d="M12 16V5M7 9l5-5 5 5M5 20h14"/>',layers:'<path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/>',sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M5 19l1.5-1.5M17.5 6.5L19 5"/>'};
+const ic=k=>`<svg class="ic" viewBox="0 0 24 24">${IC[k]}</svg>`;
+const FLAG={vi:'<svg viewBox="0 0 30 20"><rect width="30" height="20" fill="#da251d"/><path fill="#ff0" d="M15 4l1.8 5.5h5.7l-4.6 3.4 1.8 5.4-4.7-3.3-4.7 3.3 1.8-5.4-4.6-3.4h5.7z"/></svg>',en:'<svg viewBox="0 0 60 40"><rect width="60" height="40" fill="#012169"/><path d="M0 0l60 40M60 0L0 40" stroke="#fff" stroke-width="8"/><path d="M0 0l60 40M60 0L0 40" stroke="#c8102e" stroke-width="3"/><path d="M30 0v40M0 20h60" stroke="#fff" stroke-width="12"/><path d="M30 0v40M0 20h60" stroke="#c8102e" stroke-width="7"/></svg>'};
+
+const lc={};
+const lunar=(d,m,y)=>lc[d+'/'+m+'/'+y]||(lc[d+'/'+m+'/'+y]=solar2lunar(d,m,y,7));
+function info(d,m,y){const[ld,lm,ly,lp]=lunar(d,m,y),j=jdFromDate(d,m,y),chi=(j+1)%12;return{ld,lm,ly,lp,chi,tr:(chi-(lm+1)%12+12)%12,day:CAN[(j+9)%10]+' '+CHI[chi],month:CAN[(ly*12+lm+3)%10]+' '+CHI[(lm+1)%12],year:CAN[(ly+6)%10]+' '+CHI[(ly+8)%12]}}
+function hols(d,m,y){const[ld,lm,,lp]=lunar(d,m,y),r=[];if(SOL[d+'-'+m])r.push(SOL[d+'-'+m]);if(!lp&&LUN[ld+'-'+lm])r.push(LUN[ld+'-'+lm]);
+ if(lm==12&&ld>=29){const n=new Date(y,m-1,d+1);if(lunar(n.getDate(),n.getMonth()+1,n.getFullYear())[0]==1)r.push(['Giao thừa','Lunar New Year’s Eve',1])}return r}
+const yc={};
+function yearHols(y){return yc[y]||(yc[y]=(()=>{const r=[];for(let m=1;m<=12;m++)for(let d=1,n=new Date(y,m,0).getDate();d<=n;d++)hols(d,m,y).forEach(h=>r.push([d,m,h]));return r})())}
+const today=()=>{const n=new Date();return{d:n.getDate(),m:n.getMonth()+1,y:n.getFullYear()}};
+function detail(d,m,y){
+ const I=info(d,m,y),dt=new Date(y,m-1,d),H=hols(d,m,y),r=TR[I.tr],i=li(lang);
+ const chips=a=>a.map(c=>`<span class="chip">${ACT[c][i]}</span>`).join('')||'<span class="mut">–</span>';
+ const hrs=HD[I.chi%6].map(h=>`<span class="chip">${CHI[h]} <small>${(23+2*h)%24}–${(25+2*h)%24}h</small></span>`).join('');
+ return `<h3>${L().wl[dt.getDay()]}, ${p2(d)}/${p2(m)}/${y}</h3>
+ <p class="ln"><b>${t('lunar')}: ${I.ld}/${I.lm}${I.lp?' ('+t('leap')+')':''}</b> · ${I.year}</p>
+ <p class="mut sm">${t('day')} ${I.day} · ${t('month')} ${I.month}</p>
+ ${H.map(h=>`<p class="hol${h[2]?' off':''}">${h[2]?'★':'•'} ${h[i]}${h[2]?' · '+t('off'):''}</p>`).join('')}
+ <h4>${ic('clock')}${t('hd')}</h4><div class="chips">${hrs}</div>
+ <h4 class="g">${ic('ok')}${t('good')}</h4><div class="chips">${chips(r.g)}</div>
+ <h4 class="b">${ic('x')}${t('bad')}</h4><div class="chips">${chips(r.b)}</div>
+ <p class="mut xs">${t('ref')} ${TRN[I.tr]}</p>`}
+
+let sel=today(),vm={m:sel.m,y:sel.y},view='day',lastD=sel.d;
+function renderHome(){
+ const T=today(),I=info(T.d,T.m,T.y),dt=new Date(T.y,T.m-1,T.d);
+ $('#dateBtn').innerHTML='<img class="lg" src="icon-48.png" alt="">'+`<span>${L().wl[dt.getDay()]} ${p2(T.d)}/${p2(T.m)} · ${t('lunar')} ${I.ld}/${I.lm}</span>`;
+ $('#home').innerHTML=`<div id="wh"></div><div id="wx"></div>`;
+ renderW();
+ $('#tdy').innerHTML=ic('target')+`<span>${t('today')}</span>`;
+ $('#yr').title=t('yr');document.documentElement.lang=lang;
+}
+function renderGrid(){
+ const{m,y}=vm,off=(new Date(y,m-1,1).getDay()+6)%7,T=today();
+ let h=[1,2,3,4,5,6,0].map(i=>`<div class="wh${i==0?' cn':i==6?' t7':''}">${L().ws[i]}</div>`).join('');
+ for(let i=0;i<42;i++){
+  const x=new Date(y,m-1,1-off+i),d=x.getDate(),mm=x.getMonth()+1,yy=x.getFullYear(),I=info(d,mm,yy),H=hols(d,mm,yy),w=x.getDay();
+  const c=['cell',mm!=m?'out':'',w==0?'cn':w==6?'t7':'',d==T.d&&mm==T.m&&yy==T.y?'today':'',d==sel.d&&mm==sel.m&&yy==sel.y?'sel':''].join(' ');
+  h+=`<button class="${c}" data-d="${d}" data-m="${mm}" data-y="${yy}"><b>${d}</b><small>${I.ld==1?I.ld+'/'+I.lm:I.ld}</small>${H.some(a=>a[2])?'<i class="st">★</i>':H.length?'<i class="dot"></i>':''}</button>`}
+ $('#grid').innerHTML=h;$('#mt').textContent=p2(m)+'/'+y;
+}
+function renderDet(){
+ $('#yr').classList.toggle('on',view=='year');
+ if(view=='day'){$('#det').innerHTML=detail(sel.d,sel.m,sel.y);return}
+ const i=li(lang);
+ $('#det').innerHTML=`<h3>${t('yr')} ${vm.y}</h3>`+yearHols(vm.y).map(([d,m,h])=>`<button class="row" data-d="${d}" data-m="${m}" data-y="${vm.y}"><b>${p2(d)}/${p2(m)}</b><span>${h[i]}</span>${h[2]?'<i class="st" style="position:static">★</i>':''}</button>`).join('');
+}
+function renderModal(){renderGrid();renderDet()}
+function openModal(d){if(d){sel=d;vm={m:d.m,y:d.y}}view='day';renderModal();$('#modal').hidden=false;$('#det').scrollTop=0}
+function shift(n){vm.m+=n;if(vm.m>12){vm.m=1;vm.y++}if(vm.m<1){vm.m=12;vm.y--}renderGrid();if(view=='year')renderDet()}
+function pick(el){sel={d:+el.dataset.d,m:+el.dataset.m,y:+el.dataset.y};vm={m:sel.m,y:sel.y};view='day';renderModal()}
+function toast(s,ms){const e=$('#toast');e.textContent=s;e.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>e.hidden=true,ms||1600)}
+function setLang(l){lang=l;LS.lang=l;renderHome();if(!$('#modal').hidden)renderModal();if(!$('#sm').hidden)openSet()}
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function act(a,v,el){switch(a){
+ case'wsel':if(Date.now()-(WS.dragged||0)<500)break;WS.sel=el.dataset.id;WS.day=0;renderW();{const c=wsel();if(c)loadW(c,el.dataset.id=='gps');if(el.dataset.id=='gps')wGps()}break;
+ case'wdel':WS.city=WS.city.filter(c=>c.id!=el.dataset.id);wSave();if(WS.sel==el.dataset.id)WS.sel=WS.gps?'gps':(WS.city[0]||{}).id;renderW();{const c=wsel();if(c)loadW(c)}break;
+ case'wadd':openCity();break;case'cx':$('#cm').hidden=true;break;
+ case'wtab':WS.tab=v;renderW();break;case'wday':WS.day=+v;renderW();break;
+ case'cpre':{const x=PRE[+el.dataset.i];addCity({name:x[0],full:x[0],lat:x[1],lon:x[2]});break}
+ case'cpick':{const x=CR[+el.dataset.i];addCity({name:x.name,full:[x.name,x.admin1,x.country].filter(Boolean).join(', '),lat:x.latitude,lon:x.longitude});break}
+ case'lang':setLang(v);break;
+ case'pn':LS.pn=v=='l'?'l':'g';applyLook();document.querySelectorAll('#sm [data-a=pn]').forEach(b=>b.classList.toggle('on',b.dataset.v==v));break;
+ case'unit':LS.unit=v=='F'?'F':'C';document.querySelectorAll('#sm [data-a=unit]').forEach(b=>b.classList.toggle('on',b.dataset.v==v));renderW();break;
+ case'fsr':LS.removeItem('fs');applyLook();{const r=$('#fsr');if(r)r.value=100;const l=$('#fsv');if(l)l.textContent='100%'}break;
+ case'chg':openInfo('chg');break;case'abt':openInfo('abt');break;case'xx':$('#xm').hidden=true;break;
+ case'sx':$('#sm').hidden=true;break}}
+document.addEventListener('click',e=>{const a=e.target.closest('[data-a]');if(a)act(a.dataset.a,a.dataset.v,a)});
+/* ===== Thời tiết ===== */
+//#WX
+let WS={sel:'gps',city:[],gps:null,day:0,tab:'t',data:{},busy:{}};
+try{WS.city=JSON.parse(LS.wcities||'[]');WS.gps=JSON.parse(LS.wgps||'null')}catch(e){}
+const tu=c=>LS.unit=='F'?c*9/5+32:c,tdeg=c=>Math.round(tu(c))+'°';
+const wkey=c=>(+c.lat).toFixed(2)+','+(+c.lon).toFixed(2);
+const wlist=()=>(WS.gps?[WS.gps]:[]).concat(WS.city);
+const wsel=()=>wlist().find(c=>c.id==WS.sel)||wlist()[0];
+const wSave=()=>{LS.wcities=JSON.stringify(WS.city)};
+function getD(c){const k=wkey(c);if(!WS.data[k]){try{const x=JSON.parse(LS['wc'+k]||'null');if(x)WS.data[k]=x}catch(e){}}return WS.data[k]}
+function wInfo(c,day){const i=lang=='vi'?1:2;let r;
+ if(c==0)r=['☀️','Nắng đẹp','Clear'];else if(c==1)r=['🌤️','Ít mây','Mostly clear'];else if(c==2)r=['⛅','Có mây','Partly cloudy'];else if(c==3)r=['☁️','Nhiều mây','Overcast'];
+ else if(c<50)r=['🌫️','Sương mù','Fog'];else if(c<60)r=['🌦️','Mưa phùn','Drizzle'];
+ else if(c<70)r=['🌧️',c>=65?'Mưa to':c>=63?'Mưa vừa':'Mưa nhỏ',c>=65?'Heavy rain':c>=63?'Rain':'Light rain'];
+ else if(c<80)r=['❄️','Tuyết','Snow'];else if(c<85)r=['🌦️','Mưa rào','Showers'];else if(c<90)r=['🌨️','Tuyết rơi','Snow showers'];else r=['⛈️','Dông','Thunderstorm'];
+ return[(c<=1&&day===0)?'🌙':r[0],r[i]]}
+const AQ=[[50,'Tốt','Good','#2e9b4f'],[100,'Trung bình','Moderate','#b8860b'],[150,'Kém','Unhealthy for some','#d9731a'],[200,'Xấu','Unhealthy','#c62828'],[300,'Rất xấu','Very unhealthy','#7b2d8e'],[1e9,'Nguy hại','Hazardous','#6d1b2b']];
+const aqTxt=c=>({'#b8860b':'#ffd34d','#2e9b4f':'#6be08f','#d9731a':'#ffae5c','#c62828':'#ff8a8a','#7b2d8e':'#d9a0f0','#6d1b2b':'#ff9aa8'}[c]||c);
+const aqiInfo=v=>{const a=AQ.find(x=>v<=x[0]);return[a[lang=='vi'?1:2],a[3]]};
+function chart(o){const W=360,H=o.H||84,pl=18,pr=18,pt=22,n=o.lab.length,bh=o.bh||28,bot=o.bars?H-28-bh-14:H-22,X=i=>n>1?pl+i*(W-pl-pr)/(n-1):W/2,
+ L2=o.lines,all=L2.flatMap(l=>l.v),mn=o.min!=null?o.min:Math.min(...all),mx=o.max!=null?o.max:Math.max(...all),rg=(mx-mn)||1,Y=x=>pt+(mx-x)*(bot-pt)/rg,
+ sm=p=>{let d='M'+p[0][0].toFixed(1)+','+p[0][1].toFixed(1);for(let i=0;i<p.length-1;i++){const a=p[i-1]||p[i],b=p[i],c=p[i+1],e=p[i+2]||c,lo=Math.min(b[1],c[1]),hi=Math.max(b[1],c[1]),
+  y1=Math.min(Math.max(b[1]+(c[1]-a[1])/6,lo),hi),y2=Math.min(Math.max(c[1]-(e[1]-b[1])/6,lo),hi);
+  d+=` C${(b[0]+(c[0]-a[0])/6).toFixed(1)},${y1.toFixed(1)} ${(c[0]-(e[0]-b[0])/6).toFixed(1)},${y2.toFixed(1)} ${c[0].toFixed(1)},${c[1].toFixed(1)}`}return d};
+ let s=`<svg viewBox="0 0 ${W} ${H}" class="chart">`;
+ if(o.bars){const bw=Math.min(14,(W-pl-pr)/n*.6);o.bars.forEach((x,i)=>{const hh=Math.max(1.5,x/100*bh);s+=`<rect x="${(X(i)-bw/2).toFixed(1)}" y="${(H-28-hh).toFixed(1)}" width="${bw.toFixed(1)}" height="${hh.toFixed(1)}" rx="2" fill="#6bb6e8"/><text x="${X(i).toFixed(1)}" y="${H-17}" class="cl">${x}%</text>`})}
+ L2.forEach(l=>{const p=l.v.map((x,i)=>[X(i),Y(x)]),d=sm(p);
+  if(l.fill)s+=`<path d="${d} L${X(n-1).toFixed(1)},${bot} L${X(0).toFixed(1)},${bot}Z" fill="${l.c}" opacity=".2"/>`;
+  s+=`<path d="${d}" fill="none" stroke="${l.c}" stroke-width="2.2" stroke-linecap="round"/>`;
+  l.v.forEach((x,i)=>{if(i%o.every==0)s+=`<circle cx="${X(i).toFixed(1)}" cy="${Y(x).toFixed(1)}" r="2.8" fill="${l.c}"/><text x="${X(i).toFixed(1)}" y="${(Y(x)+(l.low?15:-7)).toFixed(1)}" class="cl">${l.f?l.f(x):x}</text>`})});
+ o.lab.forEach((x,i)=>{if(i%o.every==0)s+=`<text x="${X(i).toFixed(1)}" y="${H-4}" class="cx${o.small?' s':''}">${x}</text>`});return s+'</svg>'}
+const gmt=o=>{const m=Math.abs(o/60),h=Math.floor(m/60),mm=m%60;return 'GMT'+(o<0?'-':'+')+h+(mm?':'+p2(mm):'')};
+function wclock(o){const n=new Date(Date.now()+o*1000);return p2(n.getUTCHours())+':'+p2(n.getUTCMinutes())+':'+p2(n.getUTCSeconds())+' · '+L().wl[n.getUTCDay()]+', '+p2(n.getUTCDate())+'/'+p2(n.getUTCMonth()+1)+'/'+n.getUTCFullYear()+' · '+gmt(o)}
+function wDaily(d){const F=d.fc,H=F.hourly,D=F.daily,Q=d.aq&&d.aq.hourly;
+ return D.time.map((k,i)=>{const hs=[];H.time.forEach((s,j)=>{if(s.startsWith(k)&&H.relative_humidity_2m[j]!=null)hs.push(H.relative_humidity_2m[j])});
+  let aq=null;if(Q)Q.time.forEach((s,j)=>{if(s.startsWith(k)&&Q.us_aqi[j]!=null)aq=Math.max(aq||0,Q.us_aqi[j])});
+  return{k,code:D.weather_code[i],hi:D.temperature_2m_max[i],lo:D.temperature_2m_min[i],rain:D.precipitation_probability_max[i]||0,wind:D.wind_speed_10m_max[i]||0,hum:hs.length?Math.round(hs.reduce((a,b)=>a+b,0)/hs.length):null,aq:aq==null?null:Math.round(aq),sr:D.sunrise[i],ss:D.sunset[i]}})}
+function wHours(d,day){const F=d.fc,H=F.hourly,n=new Date(Date.now()+F.utc_offset_seconds*1000);let i,from;
+ if(day>0){i=H.time.indexOf(F.daily.time[day]+'T00:00');from='00:00'}else{i=H.time.indexOf(n.toISOString().slice(0,11)+p2(n.getUTCHours())+':00');from=p2(n.getUTCHours())+':00'}
+ i=Math.max(0,Math.min(i<0?0:i,H.time.length-24));const z=a=>a.slice(i,i+24).map(v=>v==null?0:v);
+ return{from,t:H.time.slice(i,i+24),temp:z(H.temperature_2m),rain:z(H.precipitation_probability),wind:z(H.wind_speed_10m)}}
+function chipsInner(){
+ return (WS.gps?`<span class="wc${WS.sel=='gps'?' on':''}"><button data-a="wsel" data-id="gps">${ic('pin')}${t('yourloc')}</button></span>`:'')+
+ WS.city.map((c,i)=>`<span class="wc${WS.sel==c.id?' on':''}${typeof DR!='undefined'&&DR&&DR.on&&DR.i==i?' drag':''}" data-i="${i}"><button data-a="wsel" data-id="${c.id}">${esc(c.name)}</button><button data-a="wdel" data-id="${c.id}">${ic('x')}</button></span>`).join('')+
+ `<span class="wc add"><button data-a="wadd">${ic('plus')}${t('add')}</button></span>`}
+const dayName=dt=>lang=='vi'?(dt.getDay()==0?'CN':'Thứ '+(dt.getDay()+1)):L().ws[dt.getDay()];
+const tdegU=c=>tdeg(c)+(LS.unit=='F'?'F':'C'),nz=(v,u)=>v==null?'–':Math.round(v)+u;
+function hourHtml(d){const h=wHours(d,WS.day),dy=wDaily(d)[WS.day]||wDaily(d)[0],lab=h.t.map(x=>x.slice(11,16)),dt=new Date(dy.k+'T00:00'),
+ ttl=WS.day?`${dayName(dt)} ${p2(dt.getDate())}/${p2(dt.getMonth()+1)}`:t('h24')+h.from+')';
+ const svg=WS.tab=='r'?chart({lab,small:1,every:3,min:0,max:Math.max(5,...h.rain),lines:[{v:h.rain,c:'#5fb0ff',fill:1,f:x=>x+'%'}]}):chart({lab,small:1,every:3,lines:[{v:h.temp.map(tu),c:'#e8a000',fill:1,f:x=>Math.round(x)+'°'}]});
+ return `<div class="card"><div class="mut sm">${ttl}</div><div class="wtabs">${[['t','tabt'],['r','tabr']].map(([v,k])=>`<button data-a="wtab" data-v="${v}" class="${WS.tab==v?'on':''}">${t(k)}</button>`).join('')}</div>${svg}</div>`}
+function daysHtml(d){const D=wDaily(d);
+ return `<div class="card"><div class="mut sm">${t('d10')}</div><div class="days">${D.map((x,i)=>{const[em,tx]=wInfo(x.code,1),a=x.aq!=null?aqiInfo(x.aq):null,dt=new Date(x.k+'T00:00');
+  return `<button class="dc${WS.day==i?' on':''}" data-a="wday" data-v="${i}"><b>${i?dayName(dt):t('today')} ${dt.getDate()}/${dt.getMonth()+1}</b><span class="wico">${em}</span><small>${tx}</small><span><b class="hi">${tdeg(x.hi)}</b> <b class="lo">${tdeg(x.lo)}</b></span><small>💧 ${x.rain}%</small><small>💨 ${Math.round(x.wind)} km/h</small><small>${x.hum!=null?'💦 '+x.hum+'%':'💦 –'}</small><span class="aq" style="background:${a?a[1]:'#7f8c9a'}">${a?'AQI '+x.aq:t('na')}</span></button>`}).join('')}</div>
+ <div class="mut leg">💧 ${t('l1')} · 💨 ${t('l2')} · 💦 ${t('l3')} · AQI: ${t('l4')}</div></div>`}
+function dayChartHtml(d){const D=wDaily(d);
+ return `<div class="card"><div class="mut sm">${t('c10')}</div>${chart({H:116,bh:18,small:1,every:1,lab:D.map((x,i)=>i?dayName(new Date(x.k+'T00:00')):t('todayS')),lines:[{v:D.map(x=>tu(x.hi)),c:'#e8a000',f:x=>Math.round(x)+'°'},{v:D.map(x=>tu(x.lo)),c:'#7cc4ff',low:1,f:x=>Math.round(x)+'°'}],bars:D.map(x=>x.rain)})}
+ <div class="wleg"><span class="lh">● ${t('hi')}</span><span class="ll">● ${t('lo')}</span><span style="color:#4a9fd6">▮ ${t('rainp')}</span></div></div>`}
+//#/WX
+let DR=null,CR=[],CT=0;
+const PRE=[['Hà Nội',21.0285,105.8542],['TP. Hồ Chí Minh',10.8231,106.6297],['Đà Nẵng',16.0544,108.2022],['Hải Phòng',20.8449,106.6881],['Huế',16.4637,107.5909],['London',51.5072,-0.1276],['Tokyo',35.6762,139.6503],['New York',40.7128,-74.006]];
+function heroHtml(c,d){const F=d.fc,u=F.current,dy=wDaily(d)[0],[em,tx]=wInfo(u.weather_code,u.is_day),a=d.aq&&d.aq.current&&d.aq.current.us_aqi!=null?Math.round(d.aq.current.us_aqi):null,ai=a!=null?aqiInfo(a):null,hm=x=>x.slice(11,16),tm=new Date(d.t),stl=Date.now()-d.t>18e5,U=LS.unit=='F'?'F':'C';
+ const cell=(l,v,w)=>`<div class="hc${w?' wide':''}"><small>${l}</small><b>${v}</b></div>`;
+ return `<div class="hero"><div class="hrow"><span class="hico">${em}</span><span class="htemp">${Math.round(tu(u.temperature_2m))}<small>°${U}</small></span>
+ <div class="hside"><b>${tx}</b><span>↑${tdeg(dy.hi)} ↓${tdeg(dy.lo)}</span><span>${t('feels')} ${tdeg(u.apparent_temperature)}</span></div></div>
+ <div class="hmeta">${c.id=='gps'?t('yourloc'):esc(c.name)} · ${t('updated')} ${p2(tm.getHours())}:${p2(tm.getMinutes())}${stl?' · '+t('stale'):''} · ${ic('clock')}<b class="wclk" data-o="${F.utc_offset_seconds}">${wclock(F.utc_offset_seconds)}</b></div>
+ <div class="hgrid">${cell(t('hum'),nz(u.relative_humidity_2m,'%'))}${cell(t('wind'),nz(u.wind_speed_10m,' km/h'))}${cell(t('cloud'),nz(u.cloud_cover,'%'))}${cell(t('rainmm'),(u.precipitation==null?'–':u.precipitation)+' mm')}${cell(t('aqi'),ai?`<span class="aqc" style="--aqd:${ai[1]};color:${aqTxt(ai[1])}">${a} – ${ai[0]}</span>`:'–',1)}${cell('🌅',hm(dy.sr))}${cell('🌇',hm(dy.ss))}</div></div>`}
+function wHero(){const c=wsel(),chips=`<div class="wchips">${chipsInner()}</div>`;
+ if(!c)return chips+`<div class="hero"><p style="margin:0">${t('nodata')}</p></div>`;
+ const d=getD(c),loc=`<p class="wloc">${ic('pin')}${esc(c.full||c.name)}</p>`;
+ if(!d)return chips+loc+`<div class="hero"><p style="margin:0">${t(WS.busy[wkey(c)]?'loading':'nodata')}</p></div>`;
+ return chips+loc+heroHtml(c,d)}
+function wChart(){const c=wsel(),d=c&&getD(c);return d?hourHtml(d)+daysHtml(d)+dayChartHtml(d):''}
+function renderW(){const o=document.querySelector('#wx .days'),sl=o?o.scrollLeft:0,a=$('#wx'),h=$('#wh');
+ if(h)h.innerHTML=wHero();if(a)a.innerHTML=wChart();skyUpdate();
+ const n=document.querySelector('#wx .days');if(n&&sl)n.scrollLeft=sl}
+function reChips(){document.querySelectorAll('.wchips').forEach(e=>e.innerHTML=chipsInner())}
+async function loadW(c,force){if(!c)return;const k=wkey(c),d=getD(c);if(!force&&d&&Date.now()-d.t<9e5)return;if(WS.busy[k])return;WS.busy[k]=1;renderW();
+ const q=`latitude=${c.lat}&longitude=${c.lon}&timezone=auto`;
+ try{const[a,b]=await Promise.all([
+   fetch('https://api.open-meteo.com/v1/forecast?'+q+'&forecast_days=10&current=temperature_2m,relative_humidity_2m,apparent_temperature,is_day,precipitation,weather_code,cloud_cover,wind_speed_10m&hourly=temperature_2m,relative_humidity_2m,precipitation_probability,wind_speed_10m&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,wind_speed_10m_max,sunrise,sunset').then(r=>r.ok?r.json():Promise.reject()),
+   fetch('https://air-quality-api.open-meteo.com/v1/air-quality?'+q+'&current=us_aqi&hourly=us_aqi&forecast_days=7').then(r=>r.ok?r.json():null).catch(()=>null)]);
+  if(!a||!a.hourly)throw 0;WS.data[k]={t:Date.now(),fc:a,aq:b};try{LS['wc'+k]=JSON.stringify(WS.data[k])}catch(e){}}
+ catch(e){}finally{WS.busy[k]=0}renderW()}
+async function revName(lat,lon){try{const r=await fetch(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${lat}&longitude=${lon}&localityLanguage=${lang}`).then(r=>r.json());return[r.locality||r.city,r.principalSubdivision,r.countryName].filter((x,i,a)=>x&&a.indexOf(x)==i).join(', ')||null}catch(e){return null}}
+function wGps(){if(!navigator.geolocation)return;
+ navigator.geolocation.getCurrentPosition(async p=>{const lat=p.coords.latitude,lon=p.coords.longitude,o=WS.gps;
+  if(!o||!o.name||Math.abs(o.lat-lat)>.02||Math.abs(o.lon-lon)>.02){const n=await revName(lat,lon);WS.gps={id:'gps',lat,lon,name:n||lat.toFixed(2)+', '+lon.toFixed(2)}}else WS.gps={...o,lat,lon};
+  WS.gps.full=WS.gps.name;LS.wgps=JSON.stringify(WS.gps);renderW();if(WS.sel=='gps')loadW(WS.gps)},()=>{if(!WS.gps)toast(t('nogps'))},{timeout:10000,maximumAge:600000})}
+function openCity(){$('#cm').innerHTML=`<div class="sheet"><div class="mh"><span>${ic('pin')}${t('add')}</span><button data-a="cx">${ic('x')}</button></div><div class="fb"><input id="cq" placeholder="${t('searchc')}" autocomplete="off"><div class="chips">${PRE.map((x,i)=>`<button class="chip" data-a="cpre" data-i="${i}">${x[0]}</button>`).join('')}</div><div id="cr"></div></div></div>`;$('#cm').hidden=false;$('#cq').focus()}
+async function searchC(q){try{const r=await fetch('https://geocoding-api.open-meteo.com/v1/search?name='+encodeURIComponent(q)+'&count=8&language='+lang+'&format=json').then(r=>r.json());CR=r.results||[];
+ $('#cr').innerHTML=CR.length?CR.map((x,i)=>`<button class="row" data-a="cpick" data-i="${i}"><span>${esc(x.name)} <small class="mut">${esc([x.admin1,x.country].filter(Boolean).join(', '))}</small></span></button>`).join(''):`<p class="mut sm">${t('nores')}</p>`}catch(e){$('#cr').innerHTML=`<p class="mut sm">${t('neednet')}</p>`}}
+function addCity(o){const k=wkey(o),ex=wlist().find(c=>wkey(c)==k);let c=ex;if(!c){c={id:'c'+Date.now(),...o};WS.city.push(c);wSave()}WS.sel=c.id;WS.day=0;$('#cm').hidden=true;renderW();loadW(c)}
+document.addEventListener('input',e=>{if(e.target.id!='cq')return;clearTimeout(CT);const q=e.target.value.trim();if(q.length<2){$('#cr').innerHTML='';return}CT=setTimeout(()=>searchC(q),400)});
+document.addEventListener('pointerdown',e=>{const c=e.target.closest('.wc[data-i]');if(!c||e.target.closest('[data-a=wdel]'))return;
+ DR={i:+c.dataset.i,x:e.clientX,y:e.clientY,on:false,tm:setTimeout(()=>{if(DR){DR.on=true;c.classList.add('drag');if(navigator.vibrate)navigator.vibrate(15)}},300)}});
+document.addEventListener('pointermove',e=>{if(!DR)return;
+ if(!DR.on){if(Math.hypot(e.clientX-DR.x,e.clientY-DR.y)>10){clearTimeout(DR.tm);DR=null}return}
+ const el=document.elementFromPoint(e.clientX,e.clientY),c=el&&el.closest('.wc[data-i]');
+ if(c&&+c.dataset.i!=DR.i){const j=+c.dataset.i;WS.city.splice(j,0,WS.city.splice(DR.i,1)[0]);DR.i=j;DR.moved=1;reChips()}});
+const dEnd=()=>{if(!DR)return;clearTimeout(DR.tm);const on=DR.on,mv=DR.moved;DR=null;if(on){if(mv){wSave();WS.dragged=Date.now();reChips()}else document.querySelectorAll('.wc.drag').forEach(e=>e.classList.remove('drag'))}};
+document.addEventListener('pointerup',dEnd);document.addEventListener('pointercancel',dEnd);
+setInterval(()=>document.querySelectorAll('.wclk').forEach(e=>{e.textContent=wclock(+e.dataset.o)}),1000);
+setInterval(()=>loadW(wsel()),60000);
+addEventListener('online',()=>loadW(wsel(),1));
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)loadW(wsel())});
+setTimeout(()=>{loadW(wsel());wGps()},300);
+
+/* ===== Popup và nút Back ===== */
+//#LAYERS
+let LST=[],LHD=0,LSK=0;
+function lyApply(id,hidden){const i=LST.indexOf(id);if(!hidden&&i<0)LST.push(id);else if(hidden&&i>=0)LST.splice(i,1)}
+function lySync(){if(LST.length>LHD){while(LHD<LST.length)history.pushState({u:++LHD},'')}else if(LST.length<LHD){const n=LHD-LST.length;LHD=LST.length;LSK=1;history.go(-n)}}
+function lyPop(){if(LSK){LSK=0;return null}if(!LST.length){LHD=0;return null}LHD=Math.max(0,LHD-1);return LST.pop()}
+//#/LAYERS
+function closeLayer(id){$('#'+id).hidden=true}
+const mo=new MutationObserver(rs=>{rs.forEach(r=>lyApply(r.target.id,r.target.hidden));lySync()});
+['modal','sm','xm','cm'].forEach(id=>mo.observe($('#'+id),{attributes:true,attributeFilter:['hidden']}));
+addEventListener('popstate',()=>{const id=lyPop();if(id)closeLayer(id)});
+document.addEventListener('click',e=>{const o=e.target;if(o.classList&&o.classList.contains('ov')&&!o.hidden)closeLayer(o.id)});
+const VER='1.0';
+const FONTS={sys:['Mặc định','Default','system-ui,"Segoe UI",Roboto,sans-serif'],sans:['Sans','Sans','Arial,Helvetica,sans-serif'],serif:['Serif','Serif','Georgia,"Times New Roman",serif'],round:['Tròn','Rounded','"Trebuchet MS",Verdana,sans-serif'],mono:['Mono','Mono','"Courier New",monospace']};
+const fsv=()=>Math.min(1.4,Math.max(.8,+LS.fs||1));
+function applyLook(){document.documentElement.classList.toggle('pl',LS.pn=='l');const r=document.documentElement.style;r.setProperty('--fs',fsv());r.setProperty('--ff',(FONTS[LS.ff]||FONTS.sys)[2])}
+applyLook();
+function openSet(){const f=Math.round(fsv()*100),u=LS.unit=='F'?'F':'C';
+ $('#sm').innerHTML=`<div class="sheet"><div class="mh"><span>${ic('gear')}${t('set')}</span><button data-a="sx">${ic('x')}</button></div><div class="fb">
+ <div class="sh">${ic('globe')}${t('lang')}</div>
+ <div class="seg">${['vi','en'].map(l=>`<button class="lgb${lang==l?' on':''}" data-a="lang" data-v="${l}">${FLAG[l]}<span>${l=='vi'?'Tiếng Việt':'English'}</span></button>`).join('')}</div>
+ <div class="sh">${ic('type')}${t('fsz')}<b id="fsv">${f}%</b><button data-a="fsr" title="100%">${ic('rep')}</button></div>
+ <input type="range" id="fsr" min="80" max="140" step="5" value="${f}">
+ <select id="ffs">${Object.keys(FONTS).map(k=>`<option value="${k}"${(LS.ff||'sys')==k?' selected':''}>${FONTS[k][li(lang)]}</option>`).join('')}</select>
+ <div class="sh">${ic('sun')}${t('unit')}</div>
+ <div class="seg">${['C','F'].map(x=>`<button class="${u==x?'on':''}" data-a="unit" data-v="${x}">°${x}</button>`).join('')}</div>
+ <div class="sh">${ic('layers')}${t('pnl')}</div>
+ <div class="seg">${[['g','pgl'],['l','plt']].map(([k,l])=>`<button class="${(LS.pn=='l'?'l':'g')==k?'on':''}" data-a="pn" data-v="${k}">${t(l)}</button>`).join('')}</div>
+ <label class="chk"><input type="checkbox" id="sFx"${LS.fx=='0'?'':' checked'}>${ic('sun')}${t('fx')}</label>
+ <div class="two"><button class="btn" data-a="chg">${ic('list')}<span>${t('upd')}</span></button><button class="btn" data-a="abt">${ic('info')}<span>${t('about')}</span></button></div>
+ </div><div class="mf"><button class="on" data-a="sx">${ic('ok')}<span>${t('done')}</span></button></div></div>`;$('#sm').hidden=false}
+const CHG=[['1.0','12/2026','Bản tách riêng từ "Thời tiết & Lịch" 2.3: thời tiết 10 ngày ngay trên màn chính, xem lịch âm; không có lịch/nhật ký','Standalone edition split from "Weather & Calendar" 2.3: 10-day weather on the home screen, lunar calendar; no diary']];
+const ABT=[['sun','Thời tiết hiện tại, đồ thị theo giờ, dự báo 10 ngày','Current weather, hourly chart, 10-day forecast'],['pin','Nhiều thành phố, kéo thả sắp xếp, vị trí hiện tại','Multiple cities, drag to reorder, current location'],['cal','Lịch âm, can chi, ngày lễ, giờ hoàng đạo','Lunar calendar, holidays, auspicious hours'],['layers','Nền động theo thời tiết, khung kính mờ hoặc sáng','Animated weather background, frosted or bright panels'],['dl','Chạy offline, cài như ứng dụng','Works offline, installable']];
+function openInfo(k){const i=li(lang);
+ $('#xm').innerHTML=`<div class="sheet"><div class="mh"><span>${ic(k=='chg'?'list':'info')}${t(k=='chg'?'upd':'about')}</span><button data-a="xx">${ic('x')}</button></div><div class="fb">`+
+ (k=='chg'?CHG.slice(0,10).map(c=>`<div class="chg"><b>${c[0]}</b><small>${c[1]}</small><p>${c[2+i]}</p></div>`).join(''):
+  `<h3>${t('appname')}</h3><p class="mut sm" style="margin:0">${t('ver')} ${VER}</p>`+ABT.map(a=>`<div class="abt">${ic(a[0])}<span>${a[1+i]}</span></div>`).join(''))+`</div></div>`;$('#xm').hidden=false}
+
+document.addEventListener('input',e=>{if(e.target.id=='fsr'){LS.fs=e.target.value/100;applyLook();$('#fsv').textContent=e.target.value+'%'}});
+document.addEventListener('change',e=>{if(e.target.id=='ffs'){LS.ff=e.target.value;applyLook()}if(e.target.id=='sFx'){LS.fx=e.target.checked?'1':'0';SKYK='';skyUpdate()}});
+/* ===== Giao diện: nền thời tiết động ===== */
+//#SKY
+const SKYS={'clear-day':['#1c6fc4','#3c97e6','#8cc8f4'],'clear-night':['#060b1f','#14234f','#2b4580'],'cloud-day':['#47698f','#7593b6','#b0c4d8'],'cloud-night':['#121a2b','#222e46','#384868'],
+ 'rain-day':['#374a60','#52697f','#7a8ea4'],'rain-night':['#0a111f','#172339','#293954'],'storm':['#1b1e32','#313555','#4a4f77'],
+ 'snow-day':['#7a91ab','#acbdd0','#dae4ee'],'snow-night':['#192336','#33435d','#586a87'],'fog-day':['#7b8691','#a0abb5','#cbd2d8'],'fog-night':['#191e26','#2a313c','#424b58']};
+function skyKind(code,day){const d=day?'day':'night';if(code==null)return 'clear-'+d;
+ if(code>=95)return 'storm';if(code>=85)return 'snow-'+d;if(code>=80)return 'rain-'+d;if(code>=71)return 'snow-'+d;if(code>=51)return 'rain-'+d;if(code>=45)return 'fog-'+d;if(code>=2)return 'cloud-'+d;return 'clear-'+d}
+const rn=(a,b)=>(a+Math.random()*(b-a)).toFixed(2);
+function skyFx(k){const night=k.endsWith('night'),ty=k.split('-')[0];let h='';
+ const clouds=(n,c,a)=>{for(let i=0;i<n;i++)h+=`<i class="cl" style="--y:${rn(2,46)}%;--s:${rn(.7,1.5)};--d:${rn(70,130)}s;--o:-${rn(0,120)}s;--c:${c};--a:${a}"></i>`};
+ const drops=n=>{for(let i=0;i<n;i++)h+=`<i class="dr" style="--x:${rn(0,108)}%;--h:${rn(14,30)}px;--t:${rn(.7,1.3)}s;--o:-${rn(0,2)}s"></i>`};
+ const flakes=n=>{for(let i=0;i<n;i++)h+=`<i class="fk" style="--x:${rn(0,100)}%;--z:${rn(3,6)}px;--t:${rn(8,15)}s;--o:-${rn(0,15)}s"></i>`};
+ const stars=n=>{for(let i=0;i<n;i++)h+=`<i class="sr" style="--x:${rn(0,100)}%;--y:${rn(0,60)}%;--z:${rn(1,2.6)}px;--t:${rn(2,5)}s;--o:-${rn(0,5)}s"></i>`};
+ if(ty=='clear'){if(night){stars(36);h+='<i class="moon"></i>'}else{h+='<i class="sun"></i>';clouds(3,'255,255,255',.55)}}
+ else if(ty=='cloud'){if(night){stars(18);h+='<i class="moon dim"></i>';clouds(5,'110,125,152',.6)}else{h+='<i class="sun dim"></i>';clouds(6,'255,255,255',.8)}}
+ else if(ty=='rain'){clouds(6,night?'62,76,100':'88,104,124',.88);drops(40)}
+ else if(ty=='storm'){clouds(7,'52,57,82',.92);drops(44);h+='<i class="bolt"></i>'}
+ else if(ty=='snow'){clouds(5,night?'115,130,156':'236,241,248',.82);flakes(32)}
+ else{for(let i=0;i<4;i++)h+=`<i class="fg" style="--y:${rn(8,78)}%;--d:${rn(18,34)}s;--o:-${rn(0,20)}s"></i>`;clouds(3,night?'90,100,115':'230,235,240',.55)}
+ return h}
+let SKYK='';
+function skyUpdate(){const c=wsel(),d=c&&getD(c);let code=null,day;
+ if(d&&d.fc&&d.fc.current){code=d.fc.current.weather_code;day=!!d.fc.current.is_day}else{const hr=new Date().getHours();day=hr>=6&&hr<18}
+ const k=skyKind(code,day);if(k==SKYK)return;SKYK=k;
+ const col=SKYS[k],el=$('#sky');document.documentElement.style.setProperty('--sk',`linear-gradient(180deg,${col[0]} 0%,${col[1]} 55%,${col[2]} 100%)`);
+ el.className=k;el.innerHTML=LS.fx=='0'?'':skyFx(k);el.classList.remove('chg');void el.offsetWidth;el.classList.add('chg');
+ const m=document.querySelector('meta[name=theme-color]');if(m)m.content=col[0]}
+//#/SKY
+let HID=0;
+document.addEventListener('visibilitychange',()=>{const h=document.documentElement.classList;
+ if(document.hidden){HID=Date.now();h.add('bgp');return}
+ h.remove('bgp');if(HID&&Date.now()-HID>6e5&&!LST.length){location.reload();return}
+ SKYK='';skyUpdate();renderHome()});
+addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
+document.addEventListener('resume',()=>{SKYK='';skyUpdate();renderHome()});
+document.querySelectorAll('[data-ic]').forEach(b=>b.innerHTML=ic(b.dataset.ic));
+$('#dateBtn').onclick=()=>openModal(today());
+$('#menu').onclick=()=>openSet();
+$('#prev').onclick=()=>shift(-1);$('#next').onclick=()=>shift(1);
+$('#cls').onclick=()=>$('#modal').hidden=true;
+$('#tdy').onclick=()=>{sel=today();vm={m:sel.m,y:sel.y};view='day';renderModal()};
+$('#yr').onclick=()=>{view=view=='year'?'day':'year';renderDet()};
+$('#grid').onclick=e=>{const c=e.target.closest('.cell');if(c)pick(c)};
+$('#det').onclick=e=>{const c=e.target.closest('.row');if(c)pick(c)};
+let sx=0;
+$('#grid').ontouchstart=e=>sx=e.touches[0].clientX;
+$('#grid').ontouchend=e=>{const dx=e.changedTouches[0].clientX-sx;if(Math.abs(dx)>50)shift(dx<0?1:-1)};
+document.onkeydown=e=>{if(e.key=='Escape'&&LST.length)closeLayer(LST[LST.length-1])};
+setInterval(()=>{const T=today();if(T.d!=lastD){lastD=T.d;renderHome()}},60000);
+renderHome();
+if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js');
+
+</script>
+</body>
+</html>
